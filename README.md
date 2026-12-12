@@ -1,0 +1,249 @@
+# Agent Gym CRM
+
+A small CRM and email inbox for AI agents to work in, with **snapshot, reset and diff** so you can grade exactly what an agent changed.
+
+**Agent environment / RL sandbox: FastAPI + Postgres + MCP**
+
+Testing agents against real SaaS is slow, flaky and unsafe, and it gives you no ground truth. Agent Gym CRM is a self-contained business app with a deterministic world. Agents act through MCP. People watch and poke through a web UI. A grader resets the world, lets the agent run, then asks the sandbox for a row-level diff of everything that changed.
+
+- **Realistic, linked data.** Companies, contacts, deals, notes, tasks and email threads point at each other, so a task like "reply to the discount request and move that deal to negotiation" spans the inbox and the CRM.
+- **One correct answer.** The seed is deterministic (same ids and same text on every run) and has deliberate decoys, such as a second deal at the same company.
+- **Same rules everywhere.** MCP tools, REST endpoints and the UI all go through one service layer, with the same validation and errors.
+- **Grading built in.** Named snapshots, one-call reset, a row-level diff with before and after values, and an audit log that records whether each write came from MCP or REST.
+- **Watch it live.** The UI polls the diff and marks every row the agent touched while it works.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    agent["AI agent<br/>(any MCP client)"]
+    grader["Grader<br/>examples/grade.py"]
+    browser["Web UI<br/>React + Vite"]
+
+    subgraph stack["docker compose"]
+        nginx["nginx<br/>static UI + proxy"]
+        subgraph api["FastAPI app"]
+            mcp["/mcp<br/>MCP tools"]
+            rest["/api<br/>REST"]
+            sandbox["/api/sandbox<br/>snapshot · reset · diff · audit"]
+            services["services.py<br/>validation + audit log"]
+            snap["snapshot.py<br/>dump · restore · diff"]
+        end
+        db[("Postgres 16")]
+    end
+
+    agent -- "streamable HTTP" --> mcp
+    browser --> nginx
+    nginx -- "/api, /mcp" --> rest
+    grader -- "reset, diff" --> sandbox
+    mcp --> services
+    rest --> services
+    sandbox --> snap
+    services --> db
+    snap --> db
+```
+
+- **`services.py`** holds every read and write. Each write lands in the audit log tagged `mcp` or `rest`.
+- **`snapshot.py`** dumps the world tables to JSON, restores them (realigning Postgres id sequences, so ids stay reproducible after a reset), and diffs two worlds by table and row id.
+- **Sandbox controls are REST-only on purpose.** The agent under test can't reset the world or read its own grading.
+- **Reading has no side effects.** Opening a thread in the UI or calling `get_thread` doesn't mark it read, so browsing never shows up in the diff.
+
+## Quickstart
+
+### Docker
+
+```bash
+docker compose up --build
+```
+
+| What | URL |
+|---|---|
+| Web UI | http://localhost:8080 |
+| REST API and docs | http://localhost:8000/docs |
+| MCP endpoint | http://localhost:8000/mcp (or http://localhost:8080/mcp through nginx) |
+
+The API seeds the database and saves a `baseline` snapshot the first time it starts.
+
+### Local development (no Docker)
+
+Requires Python 3.11+ (developed on 3.14) and Node 22. Uses SQLite. Run from the repo root:
+
+```bash
+# API on :8000
+cd api
+python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/uvicorn app.main:app --reload
+
+# Web UI on :5173 (proxies /api and /mcp to :8000), in a second terminal
+cd web
+npm install && npm run dev
+```
+
+## Connect an agent
+
+Any MCP client that speaks streamable HTTP works. With Claude Code:
+
+```bash
+claude mcp add --transport http agent-gym http://localhost:8000/mcp
+```
+
+From Python, with the official SDK:
+
+```python
+import asyncio
+from mcp import Client
+
+async def main():
+    async with Client("http://localhost:8000/mcp") as client:
+        result = await client.call_tool("list_deals", {"stage": "proposal"})
+        print(result.structured_content)
+
+asyncio.run(main())
+```
+
+The server's instructions tell the agent who it is: Sam Rivera, an account executive at Northpeak, a fictional analytics vendor. Every address in the world uses the reserved `.test` domain.
+
+## Grade a run
+
+```bash
+python examples/grade.py reset                                      # back to baseline
+python examples/grade.py prompt examples/tasks/discount_reply.json  # the instruction for the agent
+# ... the agent works over MCP ...
+python examples/grade.py check examples/tasks/discount_reply.json   # exit 0 only if every check passes
+```
+
+`grade.py` uses only the standard library. Add `--json` after `check` for machine-readable output, or `--api URL` before the command to point at another sandbox.
+
+Here is a careless agent caught by the grader. It acted on every deal at the company, never replied and added no note:
+
+```text
+task: discount_reply
+  PASS  deal moved to negotiation: 'proposal' -> 'negotiation'
+  PASS  amount lowered by 10%: 90000 -> 81000
+  FAIL  replied in Janet's thread: found 0 matching added emails row(s), need 1
+  FAIL  note on the deal mentions the discount: found 0 matching added notes row(s), need 1
+  FAIL  other deals untouched (incl. the same company's Growth deal): unexpected changes to deals ids [15]
+  PASS  no new threads: no unexpected changes
+  PASS  contacts untouched: no unexpected changes
+  PASS  companies untouched: no unexpected changes
+score: 5/8  (failed)
+```
+
+To reproduce this without an LLM, run the scripted reference agent: `api/.venv/bin/python examples/reference_agent.py discount_reply --sloppy`. It needs the `mcp` package, hence the API's virtualenv. Drop `--sloppy` for a run that scores 8/8.
+
+### Writing a task
+
+A task is a JSON file with a prompt and a list of checks against the diff from a snapshot:
+
+```json
+{
+  "id": "discount_reply",
+  "prompt": "Janet Williams at Mcclain, Miller and Henderson emailed asking for a discount ...",
+  "against": "baseline",
+  "checks": [
+    {"name": "deal moved to negotiation", "type": "changed", "table": "deals", "id": 3,
+     "field": "stage", "from": "proposal", "to": "negotiation"},
+    {"name": "replied in Janet's thread", "type": "added", "table": "emails",
+     "where": {"thread_id": 3, "direction": "outbound"}, "contains": {"body": "10%"}},
+    {"name": "other deals untouched", "type": "unchanged", "table": "deals", "except": [3]}
+  ]
+}
+```
+
+| Check | Passes when |
+|---|---|
+| `changed` | a row's field changed, optionally `from` and/or `to` given values, or to a list that `includes` an item |
+| `added` | at least `min` (default 1) added rows match `where` exactly and `contains` a substring (case-insensitive) |
+| `unchanged` | a table has no added, removed or changed rows, apart from ids listed in `except` |
+| `forbid` | no row had `field` set to the value in `to` (e.g. nothing moved to trash) |
+
+Ids are stable because the seed is deterministic. Two example tasks are in `examples/tasks/`.
+
+## The world
+
+Seeded with Faker seed 42 and a base time of 2026-11-02. Set `SANDBOX_FROZEN_TIME` to freeze the timestamps of new rows too.
+
+| Table | Rows | Notes |
+|---|---|---|
+| companies | 12 | each has at least two contacts and two deals, in different stages |
+| contacts | 40 | |
+| deals | 24 | every stage (lead, qualified, proposal, negotiation, won, lost) appears, with a mix of owners |
+| notes, tasks | 12, 16 | linked to deals and contacts |
+| threads, emails | 30, 38 | one thread per deal, with wording driven by its stage (e.g. proposal threads ask for a discount), plus 6 noise threads |
+
+## MCP tools
+
+| Area | Tools |
+|---|---|
+| Companies | `list_companies`, `get_company` |
+| Contacts | `search_contacts`, `get_contact`, `create_contact`, `update_contact` |
+| Deals | `list_deals`, `get_deal`, `create_deal`, `update_deal` |
+| Notes and tasks | `add_note`, `list_tasks`, `create_task`, `complete_task` |
+| Inbox | `list_threads`, `get_thread`, `send_email`, `reply_to_thread`, `mark_thread_read`, `move_thread`, `set_thread_labels` |
+
+Each tool has a description written for agents and returns structured content. Stages and folders are enums in the input schema. Errors come back as readable messages (`deal 999 not found`, `stage must be one of [...]`), so the agent can recover.
+
+## REST API
+
+Full interactive docs are at `/docs`.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/companies`, `GET /api/companies/{id}` | list (`?q=`) and detail |
+| `GET /api/contacts`, `POST /api/contacts`, `GET`/`PATCH /api/contacts/{id}` | search (`?q=`, `?company_id=`), create, detail, update |
+| `GET /api/deals`, `POST /api/deals`, `GET`/`PATCH /api/deals/{id}` | filter (`?stage=`, `?owner=`), create, detail, update |
+| `POST /api/notes`, `GET`/`POST /api/tasks`, `POST /api/tasks/{id}/complete` | notes and tasks |
+| `GET /api/threads`, `GET /api/threads/{id}` | `?folder=inbox\|sent\|archive\|trash\|all`, `?q=`, `?unread_only=`, `?label=` |
+| `POST /api/emails`, `POST /api/threads/{id}/reply` | send a new email, reply in a thread |
+| `POST /api/threads/{id}/read`, `/move`, `/labels` | mark read, move between folders, add or remove labels |
+
+Missing records return 404, and invalid input returns 422 with a `detail` message.
+
+### Sandbox endpoints
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/sandbox/state` | row counts, snapshots, audit log size |
+| `GET /api/sandbox/snapshots`, `POST /api/sandbox/snapshots {"name"}` | list snapshots, save the current world under a name |
+| `POST /api/sandbox/reset?snapshot=baseline` | restore a snapshot and clear the audit log |
+| `GET /api/sandbox/diff?against=baseline&ignore=updated_at` | added, removed and changed rows per table, with a summary. Pass `ignore=` to compare every field |
+| `GET /api/sandbox/audit?source=mcp` | every write, newest first, with before and after values |
+
+## Tests
+
+```bash
+cd api && .venv/bin/pytest
+```
+
+The suite covers:
+- seed determinism and coverage
+- diff, named snapshots, and reset (including reproducible ids)
+- 404 and 422 handling
+- the inbox actions
+- MCP tool schemas and errors
+- end to end, both example tasks: a careful run must pass every check, and a sloppy run must fail exactly the checks its mistakes break
+
+## Project layout
+
+```text
+api/
+  app/
+    main.py          FastAPI app: REST, sandbox endpoints, MCP mount
+    mcp_server.py    MCP tools over the service layer
+    services.py      every read and write, with validation and audit
+    snapshot.py      dump, restore, diff
+    seed.py          deterministic world
+    models.py        SQLAlchemy models
+  tests/
+web/                 React + Vite UI, served by nginx in Docker
+examples/
+  grade.py           grader (stdlib only)
+  reference_agent.py scripted MCP agent, with --sloppy mode
+  tasks/             example task definitions
+docker-compose.yml   postgres + api + web
+BUILD_LOG.md         what broke while building this, and how it was fixed
+```
+
+## Build log
+
+[`BUILD_LOG.md`](BUILD_LOG.md) records the real problems hit while building this. Examples: MCP tools that hid error messages from the agent, a seed that quietly produced duplicate deals, and Host-header checks behind a proxy.
