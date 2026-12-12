@@ -105,6 +105,7 @@ def seed_world(db: Session) -> None:
             )
         )
     db.add_all(companies)
+    db.flush()
 
     # Contacts: every company gets at least two
     contacts: list[Contact] = []
@@ -130,6 +131,7 @@ def seed_world(db: Session) -> None:
             )
         )
     db.add_all(contacts)
+    db.flush()
 
     by_company: dict[int, list[Contact]] = {}
     for c in contacts:
@@ -160,6 +162,7 @@ def seed_world(db: Session) -> None:
             )
         )
     db.add_all(deals)
+    db.flush()
 
     # Notes and tasks on a subset of deals
     notes: list[Note] = []
@@ -191,6 +194,7 @@ def seed_world(db: Session) -> None:
         )
     db.add_all(notes)
     db.add_all(tasks)
+    db.flush()
 
     # Inbox: one deal thread per deal, then noise
     threads: list[Thread] = []
@@ -246,7 +250,9 @@ def seed_world(db: Session) -> None:
         add_email(thread, "inbound", sender, [ME_EMAIL], body, ts, read=rng.random() < 0.5)
 
     db.add_all(threads)
-    db.add_all(emails)
     db.flush()
+    db.add_all(emails)
+    db.flush()  # parents above are flushed first: the models declare no relationships,
+    # so SQLAlchemy cannot order inserts across tables by itself
     _reset_sequences(db)  # explicit ids above don't advance Postgres sequences
     db.commit()

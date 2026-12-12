@@ -2,7 +2,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.db import Base
+from app.db import Base, enforce_sqlite_foreign_keys
 from app.models import DEAL_STAGES
 from app.seed import seed_world
 from app.snapshot import dump_world
@@ -10,6 +10,7 @@ from app.snapshot import dump_world
 
 def _fresh_world():
     engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    enforce_sqlite_foreign_keys(engine)
     Base.metadata.create_all(engine)
     with Session(engine) as db:
         seed_world(db)
