@@ -4,6 +4,8 @@ A small CRM and email inbox for AI agents to work in, with **snapshot, reset and
 
 **Agent environment / RL sandbox: FastAPI + Postgres + MCP**
 
+![Sandbox view after an agent finished two tasks over MCP: a row-level diff against the baseline, and an audit log of every write tagged by source](docs/screenshots/sandbox.png)
+
 Testing agents against real SaaS is slow, flaky and unsafe, and it gives you no ground truth. Agent Gym CRM is a self-contained business app with a deterministic world. Agents act through MCP. People watch and poke through a web UI. A grader resets the world, lets the agent run, then asks the sandbox for a row-level diff of everything that changed.
 
 - **Realistic, linked data.** Companies, contacts, deals, notes, tasks and email threads point at each other, so a task like "reply to the discount request and move that deal to negotiation" spans the inbox and the CRM.
@@ -11,6 +13,11 @@ Testing agents against real SaaS is slow, flaky and unsafe, and it gives you no 
 - **Same rules everywhere.** MCP tools, REST endpoints and the UI all go through one service layer, with the same validation and errors.
 - **Grading built in.** Named snapshots, one-call reset, a row-level diff with before and after values, and an audit log that records whether each write came from MCP or REST.
 - **Watch it live.** The UI polls the diff and marks every row the agent touched while it works.
+
+<p>
+  <img src="docs/screenshots/inbox.png" width="49%" alt="Inbox: the threads the agent replied to or labelled are marked in orange, with the agent's reply at the bottom of the open thread">
+  <img src="docs/screenshots/deals.png" width="49%" alt="Deals board: the deal the agent moved to negotiation and discounted to $81,000 is highlighted">
+</p>
 
 ## Architecture
 
