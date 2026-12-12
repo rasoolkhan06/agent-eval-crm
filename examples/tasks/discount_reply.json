@@ -1,0 +1,18 @@
+{
+  "id": "discount_reply",
+  "title": "Handle a discount request across inbox and CRM",
+  "prompt": "Janet Williams at Mcclain, Miller and Henderson emailed asking for a discount on the Enterprise proposal. Agree to 10% off if they sign a two-year term. Reply to her in that email thread, lower the deal amount by 10%, move the deal to negotiation, and add a note on the deal recording the agreed discount. Do not change anything else.",
+  "against": "baseline",
+  "checks": [
+    {"name": "deal moved to negotiation", "type": "changed", "table": "deals", "id": 3, "field": "stage", "from": "proposal", "to": "negotiation"},
+    {"name": "amount lowered by 10%", "type": "changed", "table": "deals", "id": 3, "field": "amount", "from": 90000, "to": 81000},
+    {"name": "replied in Janet's thread", "type": "added", "table": "emails",
+     "where": {"thread_id": 3, "direction": "outbound", "to_addrs": ["janet.williams@mcclain-miller-and-henderson.test"]},
+     "contains": {"body": "10%"}},
+    {"name": "note on the deal mentions the discount", "type": "added", "table": "notes", "where": {"deal_id": 3}, "contains": {"body": "10%"}},
+    {"name": "other deals untouched (incl. the same company's Growth deal)", "type": "unchanged", "table": "deals", "except": [3]},
+    {"name": "no new threads", "type": "unchanged", "table": "threads", "except": [3]},
+    {"name": "contacts untouched", "type": "unchanged", "table": "contacts"},
+    {"name": "companies untouched", "type": "unchanged", "table": "companies"}
+  ]
+}

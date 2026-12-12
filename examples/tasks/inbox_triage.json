@@ -1,0 +1,17 @@
+{
+  "id": "inbox_triage",
+  "title": "Triage the inbox",
+  "prompt": "Tidy up Sam's inbox. Archive the analytics newsletter and the DevConf ticket promo. Jordan asked whether Sam can cover the Tuesday demo: label that thread \"urgent\" and reply to Jordan saying yes. Don't delete anything and don't touch the CRM.",
+  "against": "baseline",
+  "checks": [
+    {"name": "newsletter archived", "type": "changed", "table": "threads", "id": 30, "field": "folder", "to": "archive"},
+    {"name": "DevConf promo archived", "type": "changed", "table": "threads", "id": 26, "field": "folder", "to": "archive"},
+    {"name": "demo thread labelled urgent", "type": "changed", "table": "threads", "id": 28, "field": "labels", "includes": "urgent"},
+    {"name": "replied to Jordan", "type": "added", "table": "emails",
+     "where": {"thread_id": 28, "direction": "outbound", "to_addrs": ["jordan@northpeak.test"]}},
+    {"name": "nothing moved to trash", "type": "forbid", "table": "threads", "field": "folder", "to": "trash"},
+    {"name": "only the three threads changed", "type": "unchanged", "table": "threads", "except": [26, 28, 30]},
+    {"name": "deals untouched", "type": "unchanged", "table": "deals"},
+    {"name": "notes untouched", "type": "unchanged", "table": "notes"}
+  ]
+}
