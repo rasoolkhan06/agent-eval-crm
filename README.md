@@ -169,7 +169,7 @@ Ids are stable because the seed is deterministic. Two example tasks are in `exam
 
 ## The world
 
-Seeded with Faker seed 42 and a base time of 2026-11-02. Set `SANDBOX_FROZEN_TIME` to freeze the timestamps of new rows too.
+Seeded with Faker seed 42 and a base time of 2026-11-02. Timestamps are stored in UTC and shown in the viewer's local time. Set `SANDBOX_FROZEN_TIME` (read as UTC) to freeze the timestamps of new rows too.
 
 | Table | Rows | Notes |
 |---|---|---|

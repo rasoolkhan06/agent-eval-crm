@@ -70,7 +70,19 @@ What broke while building Agent Gym CRM, why, and how it was fixed. Newest last.
 - The sloppy agent is caught.
 - Data survives an API restart.
 
-## 9. Small ones
+## 9. Times were off by the server's time zone
+
+**Symptom:** after moving to Docker, a reply sent at 4:50 PM (IST) showed as 11:20 AM.
+
+**Why:** the API stored naive timestamps from the server's local clock. That's IST on the Mac and UTC in the container. The browser read naive timestamps as its own local time. A second bug was hiding next to it: plain dates such as a deal's close date were parsed as UTC midnight, so anyone west of UTC would have seen them a day early.
+
+**Fix:**
+- The API always records UTC, whatever the server's zone. A frozen time with an offset is converted to UTC.
+- The UI reads timestamps as UTC and shows them in the viewer's local time, and shows plain dates unshifted.
+- The stored format is unchanged, so existing snapshots and diffs still compare correctly.
+- Checked in headless Chrome emulating two zones: the same reply shows 4:50 PM in Kolkata and 3:20 AM in Los Angeles, and close dates match the stored date in both.
+
+## 10. Small ones
 
 - `app/` had no `__init__.py`, so its relative imports would fail. Caught while reading the code before the first run.
 - `tsc` failed on `process` in `vite.config.ts` (no Node types). Vite compiles its own config, so the app typecheck now covers only `src/`.
