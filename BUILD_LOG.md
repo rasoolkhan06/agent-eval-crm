@@ -52,9 +52,25 @@ What broke while building Agent Gym CRM, why, and how it was fixed. Newest last.
 
 **Why:** on this managed Mac, Docker Desktop was already running under a second account. Docker Desktop allows one instance per machine, and the socket under this account was stale.
 
-**Status:** the compose stack is written and its parts were tested separately: production build, MCP host and origin checks with the compose settings. The first full `docker compose up` on Postgres is still pending.
+**Fix:** quit Docker Desktop in the other account and start it in this one. The first `docker compose up` then found entry 8.
 
-## 8. Small ones
+## 8. The seed crashed on Postgres: emails before their threads
+
+**Symptom:** the first `docker compose up` failed at startup with `ForeignKeyViolation: insert or update on table "emails" violates foreign key constraint "emails_thread_id_fkey"`. All 18 tests had passed on SQLite.
+
+**Why:** two things hid it.
+- The models declare foreign keys but no `relationship()`s. SQLAlchemy orders inserts across tables only through relationships, so one big flush wrote emails before threads.
+- SQLite ignores foreign keys unless `PRAGMA foreign_keys=ON` is set on each connection, so the tests accepted the bad order.
+
+**Fix:** turn on foreign-key enforcement for every SQLite engine. That made all 18 tests fail locally with the same error, which confirmed the cause. Then the seed flushes each table group in dependency order. Tests pass with enforcement on.
+
+**Verified on the full stack:** Postgres 16, the API and nginx in Docker.
+- The careful reference agent scores 8/8 over MCP through the nginx proxy.
+- After a reset the same run produces the same ids, so the Postgres sequence realignment works.
+- The sloppy agent is caught.
+- Data survives an API restart.
+
+## 9. Small ones
 
 - `app/` had no `__init__.py`, so its relative imports would fail. Caught while reading the code before the first run.
 - `tsc` failed on `process` in `vite.config.ts` (no Node types). Vite compiles its own config, so the app typecheck now covers only `src/`.
