@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+
+# Node
+node_modules/
+dist/
+
+# Local notes
+HANDOFF.md
+
+.DS_Store
+.env
