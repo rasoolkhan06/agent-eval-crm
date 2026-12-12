@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 *.db
+*.db.old
 
 # Node
 node_modules/
