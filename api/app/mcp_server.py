@@ -70,31 +70,31 @@ def build_mcp() -> MCPServer:
     # ------------------------------------------------------------ companies
 
     @mcp.tool()
-    def list_companies(query: str | None = None) -> list[dict]:
+    def list_companies(query: str | None = None) -> list[dict[str, Any]]:
         """List customer companies, optionally filtered by a substring of the name or domain."""
         return _run(services.list_companies, q=query)
 
     @mcp.tool()
-    def get_company(company_id: int) -> dict:
+    def get_company(company_id: int) -> dict[str, Any]:
         """Get one company with all its contacts and deals."""
         return _run(services.get_company, company_id)
 
     # ------------------------------------------------------------ contacts
 
     @mcp.tool()
-    def search_contacts(query: str | None = None, company_id: int | None = None, limit: int = 50) -> list[dict]:
+    def search_contacts(query: str | None = None, company_id: int | None = None, limit: int = 50) -> list[dict[str, Any]]:
         """Find contacts by first/last/full name, email, or company name (case-insensitive
         substring). Optionally restrict to one company."""
         return _run(services.search_contacts, q=query, company_id=company_id, limit=limit)
 
     @mcp.tool()
-    def get_contact(contact_id: int) -> dict:
+    def get_contact(contact_id: int) -> dict[str, Any]:
         """Get one contact with their company, deals, notes, tasks and email threads."""
         return _run(services.get_contact, contact_id)
 
     @mcp.tool()
     def create_contact(first_name: str, last_name: str, email: str, company_id: int | None = None,
-                       phone: str | None = None, title: str | None = None) -> dict:
+                       phone: str | None = None, title: str | None = None) -> dict[str, Any]:
         """Create a contact. Email must be unique."""
         data = _given(first_name=first_name, last_name=last_name, email=email,
                       company_id=company_id, phone=phone, title=title)
@@ -103,7 +103,7 @@ def build_mcp() -> MCPServer:
     @mcp.tool()
     def update_contact(contact_id: int, first_name: str | None = None, last_name: str | None = None,
                        email: str | None = None, phone: str | None = None, title: str | None = None,
-                       company_id: int | None = None) -> dict:
+                       company_id: int | None = None) -> dict[str, Any]:
         """Change a contact. Only the fields you pass are changed."""
         fields = _given(first_name=first_name, last_name=last_name, email=email,
                         phone=phone, title=title, company_id=company_id)
@@ -112,19 +112,19 @@ def build_mcp() -> MCPServer:
     # ------------------------------------------------------------ deals
 
     @mcp.tool()
-    def list_deals(stage: Stage | None = None, company_id: int | None = None, owner: str | None = None) -> list[dict]:
+    def list_deals(stage: Stage | None = None, company_id: int | None = None, owner: str | None = None) -> list[dict[str, Any]]:
         """List deals, optionally filtered by stage, company or owner (rep's full name)."""
         return _run(services.list_deals, stage=stage, company_id=company_id, owner=owner)
 
     @mcp.tool()
-    def get_deal(deal_id: int) -> dict:
+    def get_deal(deal_id: int) -> dict[str, Any]:
         """Get one deal with its company, primary contact, notes, tasks and email threads."""
         return _run(services.get_deal, deal_id)
 
     @mcp.tool()
     def create_deal(title: str, company_id: int, amount: int = 0, stage: Stage = "lead",
                     contact_id: int | None = None, close_date: str | None = None,
-                    owner: str = ME_NAME) -> dict:
+                    owner: str = ME_NAME) -> dict[str, Any]:
         """Create a deal. amount is in whole dollars; close_date is YYYY-MM-DD."""
         data = _given(title=title, company_id=company_id, amount=amount, stage=stage,
                       contact_id=contact_id, close_date=close_date, owner=owner)
@@ -133,7 +133,7 @@ def build_mcp() -> MCPServer:
     @mcp.tool()
     def update_deal(deal_id: int, stage: Stage | None = None, amount: int | None = None,
                     title: str | None = None, close_date: str | None = None,
-                    owner: str | None = None, contact_id: int | None = None) -> dict:
+                    owner: str | None = None, contact_id: int | None = None) -> dict[str, Any]:
         """Change a deal, e.g. move it to another stage or change the amount.
         Only the fields you pass are changed. amount is whole dollars; close_date is YYYY-MM-DD."""
         fields = _given(stage=stage, amount=amount, title=title, close_date=close_date,
@@ -143,24 +143,24 @@ def build_mcp() -> MCPServer:
     # ------------------------------------------------------------ notes & tasks
 
     @mcp.tool()
-    def add_note(body: str, deal_id: int | None = None, contact_id: int | None = None) -> dict:
+    def add_note(body: str, deal_id: int | None = None, contact_id: int | None = None) -> dict[str, Any]:
         """Add a note to a deal and/or a contact (at least one is required). Authored by Sam Rivera."""
         return _run(services.add_note, SOURCE, body, deal_id=deal_id, contact_id=contact_id)
 
     @mcp.tool()
-    def list_tasks(done: bool | None = None, deal_id: int | None = None) -> list[dict]:
+    def list_tasks(done: bool | None = None, deal_id: int | None = None) -> list[dict[str, Any]]:
         """List tasks ordered by due date. done=false for open tasks only."""
         return _run(services.list_tasks, done=done, deal_id=deal_id)
 
     @mcp.tool()
     def create_task(title: str, due_date: str | None = None, deal_id: int | None = None,
-                    contact_id: int | None = None) -> dict:
+                    contact_id: int | None = None) -> dict[str, Any]:
         """Create a to-do, optionally linked to a deal or contact. due_date is YYYY-MM-DD."""
         return _run(services.create_task, SOURCE, title, due_date=due_date,
                     deal_id=deal_id, contact_id=contact_id)
 
     @mcp.tool()
-    def complete_task(task_id: int) -> dict:
+    def complete_task(task_id: int) -> dict[str, Any]:
         """Mark a task as done."""
         return _run(services.complete_task, SOURCE, task_id)
 
@@ -169,7 +169,7 @@ def build_mcp() -> MCPServer:
     @mcp.tool()
     def list_threads(folder: ListFolder = "inbox", query: str | None = None, unread_only: bool = False,
                      label: str | None = None, deal_id: int | None = None, contact_id: int | None = None,
-                     limit: int = 50) -> list[dict]:
+                     limit: int = 50) -> list[dict[str, Any]]:
         """List email threads, newest first, with a snippet of the latest message.
         folder: inbox, archive, trash, sent (threads Sam wrote in) or all.
         query matches subject, body or sender address."""
@@ -177,32 +177,32 @@ def build_mcp() -> MCPServer:
                     unread_only=unread_only, label=label, deal_id=deal_id, contact_id=contact_id, limit=limit)
 
     @mcp.tool()
-    def get_thread(thread_id: int) -> dict:
+    def get_thread(thread_id: int) -> dict[str, Any]:
         """Read every email in a thread, oldest first. Does not mark it read."""
         return _run(services.get_thread, thread_id)
 
     @mcp.tool()
-    def send_email(to: list[str], subject: str, body: str, deal_id: int | None = None) -> dict:
+    def send_email(to: list[str], subject: str, body: str, deal_id: int | None = None) -> dict[str, Any]:
         """Start a new thread by sending an email from Sam. Use reply_to_thread to answer an existing one."""
         return _run(services.send_email, SOURCE, to, subject, body, deal_id=deal_id)
 
     @mcp.tool()
-    def reply_to_thread(thread_id: int, body: str) -> dict:
+    def reply_to_thread(thread_id: int, body: str) -> dict[str, Any]:
         """Reply in an existing thread. Goes to the last person who wrote to Sam in it."""
         return _run(services.reply, SOURCE, thread_id, body)
 
     @mcp.tool()
-    def mark_thread_read(thread_id: int, read: bool = True) -> dict:
+    def mark_thread_read(thread_id: int, read: bool = True) -> dict[str, Any]:
         """Mark every email in a thread read (or unread with read=false)."""
         return _run(services.mark_thread_read, SOURCE, thread_id, read)
 
     @mcp.tool()
-    def move_thread(thread_id: int, folder: Folder) -> dict:
+    def move_thread(thread_id: int, folder: Folder) -> dict[str, Any]:
         """Move a thread to inbox, archive or trash."""
         return _run(services.move_thread, SOURCE, thread_id, folder)
 
     @mcp.tool()
-    def set_thread_labels(thread_id: int, add: list[str] | None = None, remove: list[str] | None = None) -> dict:
+    def set_thread_labels(thread_id: int, add: list[str] | None = None, remove: list[str] | None = None) -> dict[str, Any]:
         """Add and/or remove free-text labels on a thread (e.g. "urgent", "follow-up")."""
         return _run(services.set_labels, SOURCE, thread_id, add=add, remove=remove)
 
