@@ -14,3 +14,7 @@ HANDOFF.md
 
 .DS_Store
 .env
+
+# Local agent tooling (skills, hooks, agents)
+.claude/
+skills-lock.json
