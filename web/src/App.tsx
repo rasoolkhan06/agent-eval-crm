@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CurrencySelect } from "./currency";
 import { useLive } from "./live";
 import Inbox from "./views/Inbox";
 import Contacts from "./views/Contacts";
@@ -48,7 +49,9 @@ export default function App() {
             </a>
           ))}
         </nav>
-        <a href="#/sandbox" className={live.total ? "meter dirty" : "meter"} title="Rows changed since the baseline snapshot">
+        <div className="topbar-right">
+          <CurrencySelect />
+          <a href="#/sandbox" className={live.total ? "meter dirty" : "meter"} title="Rows changed since the baseline snapshot">
           <span className="meter-dot" aria-hidden />
           <span className="meter-label">{live.total ? "changed vs baseline" : "at baseline"}</span>
           <span className="meter-counts mono">
@@ -56,7 +59,8 @@ export default function App() {
             <span className="c-chg">~{changed}</span>
             <span className="c-del">−{removed}</span>
           </span>
-        </a>
+          </a>
+        </div>
       </header>
       <main className="stage" key={view}>
         <Component />

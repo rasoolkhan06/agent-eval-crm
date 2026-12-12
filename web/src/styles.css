@@ -114,8 +114,21 @@ textarea { width: 100%; resize: vertical; }
 .tab:hover { color: var(--sheet); }
 .tab.active { color: var(--sheet); border-bottom-color: var(--signal); }
 
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+
+.currency-select {
+  background: transparent;
+  color: #a8a396;
+  border: 1px solid #3a3832;
+  border-radius: 99px;
+  padding: 5px 10px;
+  font: 12px var(--mono);
+  cursor: pointer;
+}
+.currency-select:hover { color: var(--sheet); border-color: #5c5a52; }
+.currency-select option { color: var(--ink); background: var(--sheet); }
+
 .meter {
-  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -275,7 +288,8 @@ td .addr { color: var(--muted); }
   transition: background 120ms;
 }
 .column.over { background: var(--signal-wash); }
-.column-head { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 2px 4px; position: sticky; top: 0; background: inherit; }
+.column-head { display: flex; flex-direction: column; gap: 1px; padding: 10px 2px 4px; position: sticky; top: 0; background: inherit; }
+.column-head .mono { white-space: nowrap; }
 .stage-name { font: 700 13px var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--stage); }
 .column-head .mono { color: var(--muted); }
 

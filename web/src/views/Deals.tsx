@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { api, type Deal, type Stage } from "../api";
-import { fmtDate, fmtMoney } from "../format";
+import { useCurrency } from "../currency";
+import { fmtDate } from "../format";
 import { useLive, useLiveQuery } from "../live";
 
 const STAGES: Stage[] = ["lead", "qualified", "proposal", "negotiation", "won", "lost"];
 
 export default function Deals() {
   const live = useLive();
+  const { money, stored } = useCurrency();
   const { data: deals, error } = useLiveQuery(() => api.deals());
   const [dragging, setDragging] = useState<number | null>(null);
   const [over, setOver] = useState<Stage | null>(null);
@@ -35,7 +37,7 @@ export default function Deals() {
     <div className="deals">
       <div className="deals-bar">
         <h1>Pipeline</h1>
-        <div className="stat"><span className="mono">{fmtMoney(open.reduce((n, d) => n + d.amount, 0))}</span> open</div>
+        <div className="stat"><span className="mono">{money(open.reduce((n, d) => n + d.amount, 0))}</span> open</div>
         <div className="stat"><span className="mono">{open.length}</span> open deals</div>
         <select value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Filter by owner">
           <option value="all">All owners</option>
@@ -59,7 +61,7 @@ export default function Deals() {
                      }}>
               <header className="column-head">
                 <span className="stage-name">{stage}</span>
-                <span className="mono">{cards.length} · {fmtMoney(cards.reduce((n, d) => n + d.amount, 0))}</span>
+                <span className="mono">{cards.length} · {money(cards.reduce((n, d) => n + d.amount, 0))}</span>
               </header>
               {cards.map((d) => (
                 <article key={d.id} draggable
@@ -69,7 +71,7 @@ export default function Deals() {
                   <div className="card-company">{d.company_name}</div>
                   <div className="card-title">{d.title.split(" - ").pop()} plan</div>
                   <div className="card-foot">
-                    <span className="mono amount">{fmtMoney(d.amount)}</span>
+                    <span className="mono amount" title={stored(d.amount)}>{money(d.amount)}</span>
                     <span className="mono">close {fmtDate(d.close_date)}</span>
                   </div>
                   <div className="card-foot">

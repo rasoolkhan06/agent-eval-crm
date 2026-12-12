@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { fmtDate, fmtMoney } from "../format";
+import { useCurrency } from "../currency";
+import { fmtDate } from "../format";
 import { useLive, useLiveQuery } from "../live";
 
 export default function Contacts() {
@@ -54,6 +55,7 @@ export default function Contacts() {
 
 function ContactView({ id }: { id: number }) {
   const live = useLive();
+  const { money, stored } = useCurrency();
   const { data: c, error } = useLiveQuery(() => api.contact(id), [id]);
   const [note, setNote] = useState("");
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -92,7 +94,7 @@ function ContactView({ id }: { id: number }) {
           <li key={d.id} className={live.touched("deals", d.id) ? "touched" : ""}>
             <span>{d.title}</span>
             <span className={`pill stage-${d.stage}`}>{d.stage}</span>
-            <span className="mono">{fmtMoney(d.amount)}</span>
+            <span className="mono" title={stored(d.amount)}>{money(d.amount)}</span>
           </li>
         ))}
       </ul>

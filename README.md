@@ -54,6 +54,7 @@ flowchart LR
 - **`snapshot.py`** dumps the world tables to JSON, restores them (realigning Postgres id sequences, so ids stay reproducible after a reset), and diffs two worlds by table and row id.
 - **Sandbox controls are REST-only on purpose.** The agent under test can't reset the world or read its own grading.
 - **Reading has no side effects.** Opening a thread in the UI or calling `get_thread` doesn't mark it read, so browsing never shows up in the diff.
+- **Display currency is UI-only.** A header menu shows amounts in USD, EUR, GBP or INR at fixed rates. Data, the API, MCP tools and the diff stay in USD, so graders always compare stored values.
 
 ## Quickstart
 
