@@ -1,4 +1,4 @@
-# Agent Gym CRM
+# Agent Eval CRM
 
 A small CRM and email inbox for AI agents to work in, with **snapshot, reset and diff** so you can grade exactly what an agent changed.
 
@@ -6,7 +6,7 @@ A small CRM and email inbox for AI agents to work in, with **snapshot, reset and
 
 ![Sandbox view after an agent finished two tasks over MCP: a row-level diff against the baseline, and an audit log of every write tagged by source](docs/screenshots/sandbox.png)
 
-Testing agents against real SaaS is slow, flaky and unsafe, and it gives you no ground truth. Agent Gym CRM is a self-contained business app with a deterministic world. Agents act through MCP. People watch and poke through a web UI. A grader resets the world, lets the agent run, then asks the sandbox for a row-level diff of everything that changed.
+Testing agents against real SaaS is slow, flaky and unsafe, and it gives you no ground truth. Agent Eval CRM is a self-contained business app with a deterministic world. Agents act through MCP. People watch and poke through a web UI. A grader resets the world, lets the agent run, then asks the sandbox for a row-level diff of everything that changed.
 
 - **Realistic, linked data.** Companies, contacts, deals, notes, tasks and email threads point at each other, so a task like "reply to the discount request and move that deal to negotiation" spans the inbox and the CRM.
 - **One correct answer.** The seed is deterministic (same ids and same text on every run) and has deliberate decoys, such as a second deal at the same company.
@@ -92,7 +92,7 @@ npm install && npm run dev
 Any MCP client that speaks streamable HTTP works. With Claude Code:
 
 ```bash
-claude mcp add --transport http agent-gym http://localhost:8000/mcp
+claude mcp add --transport http agent-eval http://localhost:8000/mcp
 ```
 
 From Python, with the official SDK:
@@ -146,13 +146,13 @@ Run the agent from an empty folder, so it can't read the task files (they hold t
 ```bash
 python examples/grade.py reset
 mkdir -p /tmp/agent-test && cd /tmp/agent-test
-echo '{"mcpServers":{"agent-gym":{"type":"http","url":"http://localhost:8000/mcp"}}}' > mcp.json
+echo '{"mcpServers":{"agent-eval":{"type":"http","url":"http://localhost:8000/mcp"}}}' > mcp.json
 
-claude -p "$(python ~/agent-gym-crm/examples/grade.py prompt ~/agent-gym-crm/examples/tasks/discount_reply.json)" \
+claude -p "$(python ~/agent-eval-crm/examples/grade.py prompt ~/agent-eval-crm/examples/tasks/discount_reply.json)" \
   --mcp-config mcp.json --strict-mcp-config \
-  --allowedTools "mcp__agent-gym" --disallowedTools "Bash" "Read" "Write" "Edit"
+  --allowedTools "mcp__agent-eval" --disallowedTools "Bash" "Read" "Write" "Edit"
 
-cd ~/agent-gym-crm && python examples/grade.py check examples/tasks/discount_reply.json
+cd ~/agent-eval-crm && python examples/grade.py check examples/tasks/discount_reply.json
 ```
 
 Claude Code, run this way on 2026-12-12, scored **8/8 on both example tasks**. On `discount_reply` it made four writes (the reply, the deal update, the note and the thread timestamp) and left the decoy deal alone. On `inbox_triage` it archived the two noise threads, labelled and answered Jordan's request, and deleted nothing.

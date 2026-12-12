@@ -2,7 +2,7 @@ import os
 import tempfile
 
 # Must be set before the app (and its engine) is imported.
-_tmp = tempfile.mkdtemp(prefix="agent-gym-test-")
+_tmp = tempfile.mkdtemp(prefix="agent-eval-test-")
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["SANDBOX_FROZEN_TIME"] = "2026-11-20T09:00:00"
 

@@ -1,6 +1,6 @@
 # Build log
 
-What broke while building Agent Gym CRM, why, and how it was fixed. Newest last.
+What broke while building Agent Eval CRM, why, and how it was fixed. Newest last.
 
 ## 1. MCP tools hid the real error from the agent
 

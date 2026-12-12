@@ -40,7 +40,7 @@ export default function App() {
       <header className="topbar">
         <a className="brand" href="#/inbox">
           <span className="brand-mark" aria-hidden>◩</span>
-          <span>Agent Gym <em>CRM</em></span>
+          <span>Agent Eval <em>CRM</em></span>
         </a>
         <nav className="tabs">
           {(Object.keys(VIEWS) as ViewName[]).map((name) => (

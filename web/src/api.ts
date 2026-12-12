@@ -1,4 +1,4 @@
-// Typed client for the Agent Gym CRM REST API. Same-origin: Vite proxies /api in dev,
+// Typed client for the Agent Eval CRM REST API. Same-origin: Vite proxies /api in dev,
 // nginx proxies it in Docker.
 
 export type Stage = "lead" | "qualified" | "proposal" | "negotiation" | "won" | "lost";

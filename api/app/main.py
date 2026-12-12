@@ -132,7 +132,7 @@ def create_app() -> FastAPI:
         async with mcp.session_manager.run():
             yield
 
-    app = FastAPI(title="Agent Gym CRM", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Agent Eval CRM", version="0.1.0", lifespan=lifespan)
 
     @app.exception_handler(services.NotFound)
     async def not_found(_: Request, exc: services.NotFound):

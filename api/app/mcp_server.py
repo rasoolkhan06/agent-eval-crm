@@ -65,7 +65,7 @@ def _transport_security() -> TransportSecuritySettings | None:
 
 def build_mcp() -> MCPServer:
     """A fresh server per app: the SDK's session manager can only run once."""
-    mcp = MCPServer(name="Agent Gym CRM", instructions=INSTRUCTIONS)
+    mcp = MCPServer(name="Agent Eval CRM", instructions=INSTRUCTIONS)
 
     # ------------------------------------------------------------ companies
 

@@ -1,4 +1,4 @@
-name: agent-gym-crm
+name: agent-eval-crm
 
 services:
   db:

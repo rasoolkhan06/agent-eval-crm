@@ -12,7 +12,7 @@ export const CURRENCIES = {
 
 export type CurrencyCode = keyof typeof CURRENCIES;
 
-const STORAGE_KEY = "agent-gym-crm.currency";
+const STORAGE_KEY = "agent-eval-crm.currency";
 
 function initial(): CurrencyCode {
   const saved = localStorage.getItem(STORAGE_KEY);
