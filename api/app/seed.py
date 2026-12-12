@@ -135,13 +135,15 @@ def seed_world(db: Session) -> None:
     for c in contacts:
         by_company.setdefault(c.company_id, []).append(c)
 
-    # Deals: stages cycle so every stage is represented
+    # Deals: every stage is represented. Each company gets two deals; the second
+    # round is shifted one stage so a company's deals never share a stage, and
+    # owners rotate independently of stage so each stage has a mix of reps.
     deals: list[Deal] = []
     for i in range(N_DEALS):
         company = companies[i % N_COMPANIES]
         contact = rng.choice(by_company[company.id])
         plan = rng.choice(list(PLANS))
-        stage = DEAL_STAGES[i % len(DEAL_STAGES)]
+        stage = DEAL_STAGES[(i + i // N_COMPANIES) % len(DEAL_STAGES)]
         created = at(-rng.randint(10, 90))
         deals.append(
             Deal(
@@ -151,7 +153,7 @@ def seed_world(db: Session) -> None:
                 title=f"{company.name} - {plan}",
                 amount=PLANS[plan] * rng.choice([1, 1, 2]),
                 stage=stage,
-                owner=REPS[i % len(REPS)],
+                owner=REPS[(i // 4) % len(REPS)],
                 close_date=(BASE_TIME + timedelta(days=rng.randint(-20, 60))).date(),
                 created_at=created,
                 updated_at=created + timedelta(days=rng.randint(1, 9)),
