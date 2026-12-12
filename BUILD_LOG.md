@@ -82,7 +82,17 @@ What broke while building Agent Gym CRM, why, and how it was fixed. Newest last.
 - The stored format is unchanged, so existing snapshots and diffs still compare correctly.
 - Checked in headless Chrome emulating two zones: the same reply shows 4:50 PM in Kolkata and 3:20 AM in Los Angeles, and close dates match the stored date in both.
 
-## 10. Small ones
+## 10. Docker froze when the Mac's disk filled up
+
+**Symptom:** in the middle of real-agent testing, `POST /api/sandbox/reset` returned 500, then every endpoint that touches the database did too. Only `/api/health` still answered. Every `docker` command hung.
+
+**Why:** the Mac's data volume was at 100% (2.7 GB free). Docker's VM disk grows on the host's disk, and its writes starved. Postgres logged a checkpoint that took 25.7 s to write 51 buffers, 15 seconds before Docker's engine stopped answering.
+
+**Fix:** freed disk space and restarted Docker Desktop. Its backend ignored a normal quit and had to be killed. Postgres recovered cleanly from its write-ahead log. Nothing was lost: the failed reset runs in one transaction and was rolled back.
+
+**Lesson:** when every database call fails but the health check passes, check the host before the code. A health check that also queried the database would have shown this sooner.
+
+## 11. Small ones
 
 - `app/` had no `__init__.py`, so its relative imports would fail. Caught while reading the code before the first run.
 - `tsc` failed on `process` in `vite.config.ts` (no Node types). Vite compiles its own config, so the app typecheck now covers only `src/`.

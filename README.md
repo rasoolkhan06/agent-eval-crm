@@ -139,6 +139,24 @@ score: 5/8  (failed)
 
 To reproduce this without an LLM, run the scripted reference agent: `api/.venv/bin/python examples/reference_agent.py discount_reply --sloppy`. It needs the `mcp` package, hence the API's virtualenv. Drop `--sloppy` for a run that scores 8/8.
 
+### Test with a real agent
+
+Run the agent from an empty folder, so it can't read the task files (they hold the answers). Give it only the MCP tools, so it can't call the reset or diff endpoints itself:
+
+```bash
+python examples/grade.py reset
+mkdir -p /tmp/agent-test && cd /tmp/agent-test
+echo '{"mcpServers":{"agent-gym":{"type":"http","url":"http://localhost:8000/mcp"}}}' > mcp.json
+
+claude -p "$(python ~/agent-gym-crm/examples/grade.py prompt ~/agent-gym-crm/examples/tasks/discount_reply.json)" \
+  --mcp-config mcp.json --strict-mcp-config \
+  --allowedTools "mcp__agent-gym" --disallowedTools "Bash" "Read" "Write" "Edit"
+
+cd ~/agent-gym-crm && python examples/grade.py check examples/tasks/discount_reply.json
+```
+
+Claude Code, run this way on 2026-12-12, scored **8/8 on both example tasks**. On `discount_reply` it made four writes (the reply, the deal update, the note and the thread timestamp) and left the decoy deal alone. On `inbox_triage` it archived the two noise threads, labelled and answered Jordan's request, and deleted nothing.
+
 ### Writing a task
 
 A task is a JSON file with a prompt and a list of checks against the diff from a snapshot:
