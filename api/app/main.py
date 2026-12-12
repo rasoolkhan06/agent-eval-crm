@@ -2,26 +2,30 @@
 endpoint for agents, all over the same `services` layer.
 """
 
+import asyncio
+import os
 import re
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, timedelta
+from pathlib import Path
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from . import services, snapshot
+from . import demo, services, snapshot
 from .db import Base, engine, get_db, session_scope
 from .mcp_server import build_mcp, mcp_http_app
 from .models import DEAL_STAGES, FOLDERS, Company
 from .seed import ME_EMAIL, ME_NAME, seed_world
 
 SOURCE = "rest"
-BASELINE = "baseline"
+BASELINE = snapshot.BASELINE
 
 
 def init_db() -> None:
@@ -126,13 +130,26 @@ def create_app() -> FastAPI:
     mcp = build_mcp()
     mcp_app = mcp_http_app(mcp)  # must exist before session_manager is used
 
+    demo_cfg = demo.settings()
+    reset_clock = demo.ResetClock()
+
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         init_db()
-        async with mcp.session_manager.run():
-            yield
+        resetter = None
+        if demo_cfg and demo_cfg.reset_minutes > 0:
+            every = timedelta(minutes=demo_cfg.reset_minutes)
+            resetter = asyncio.create_task(demo.reset_loop(reset_clock, every))
+        try:
+            async with mcp.session_manager.run():
+                yield
+        finally:
+            if resetter:
+                resetter.cancel()
 
     app = FastAPI(title="Agent Eval CRM", version="0.1.0", lifespan=lifespan)
+    if demo_cfg:
+        app.add_middleware(demo.BodyLimit, max_bytes=demo_cfg.max_body_bytes)
 
     @app.exception_handler(services.NotFound)
     async def not_found(_: Request, exc: services.NotFound):
@@ -262,10 +279,16 @@ def create_app() -> FastAPI:
 
     @app.get("/api/sandbox/state")
     def sandbox_state(db: Session = Depends(get_db)):
+        cfg, next_reset = demo.settings(), reset_clock.next_reset_at
         return {
             "counts": snapshot.world_counts(db),
             "snapshots": snapshot.list_snapshots(db),
             "audit_entries": services.count_audit(db),
+            "demo": None if cfg is None else {
+                "reset_minutes": cfg.reset_minutes,
+                "next_reset_at": next_reset.isoformat() if next_reset else None,
+                "max_writes": cfg.max_writes,
+            },
         }
 
     @app.get("/api/sandbox/snapshots")
@@ -276,6 +299,13 @@ def create_app() -> FastAPI:
     def save_snapshot(body: SnapshotIn, db: Session = Depends(get_db)):
         if not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}", body.name):
             raise services.Invalid("name may use letters, digits, '_', '.', '-' (max 100)")
+        if cfg := demo.settings():
+            if body.name == BASELINE:
+                raise services.Invalid("the baseline is read-only in the public demo")
+            new = snapshot.load_snapshot(db, body.name) is None
+            if new and demo.snapshot_count(db) >= cfg.max_snapshots:
+                raise services.Invalid(f"demo limit: {cfg.max_snapshots} snapshots. "
+                                       "Reuse a name, or wait for the timed reset.")
         snap = snapshot.save_snapshot(db, body.name)
         return {"name": snap.name, "created_at": snap.created_at.isoformat()}
 
@@ -303,7 +333,19 @@ def create_app() -> FastAPI:
               db: Session = Depends(get_db)):
         return services.list_audit(db, limit=limit, source=source)
 
-    # MCP last: it is a catch-all mount, so /api routes above match first.
+    # ------------------------------------------------------------ web UI (single-image deploy)
+
+    # docker-compose serves the UI from nginx; the demo image serves the built
+    # files from here instead, so one port carries UI, REST and MCP.
+    static = Path(os.environ.get("STATIC_DIR") or "/nonexistent")
+    if (static / "index.html").is_file():
+        app.mount("/assets", StaticFiles(directory=static / "assets"), name="assets")
+
+        @app.get("/", include_in_schema=False)
+        def index():
+            return FileResponse(static / "index.html", headers={"Cache-Control": "no-cache"})
+
+    # MCP last: it is a catch-all mount, so the routes above match first.
     app.mount("/", mcp_app)
     return app
 

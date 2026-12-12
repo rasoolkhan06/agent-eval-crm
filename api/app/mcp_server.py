@@ -52,11 +52,14 @@ def _given(**kwargs: Any) -> dict[str, Any]:
 
 def _transport_security() -> TransportSecuritySettings | None:
     """MCP_ALLOWED_HOSTS="localhost:*,api:*" allows those Host headers (needed behind
-    Docker/nginx). Unset: the SDK default, which only accepts localhost."""
-    raw = os.environ.get("MCP_ALLOWED_HOSTS", "").strip()
-    if not raw:
-        return None
+    Docker/nginx). Render's public hostname (RENDER_EXTERNAL_HOSTNAME, set by Render)
+    is added automatically. Neither set: the SDK default, which only accepts localhost."""
+    raw = os.environ.get("MCP_ALLOWED_HOSTS", "")
     hosts = [h.strip() for h in raw.split(",") if h.strip()]
+    if render_host := os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip():
+        hosts.append(render_host)
+    if not hosts:
+        return None
     return TransportSecuritySettings(
         allowed_hosts=hosts,
         allowed_origins=[f"http://{h}" for h in hosts] + [f"https://{h}" for h in hosts],

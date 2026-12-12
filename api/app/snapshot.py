@@ -15,6 +15,8 @@ from .models import WORLD_MODELS, AuditEntry, Snapshot
 
 World = dict[str, list[dict[str, Any]]]
 
+BASELINE = "baseline"  # saved on first start; graders diff against it
+
 
 def dump_world(db: Session) -> World:
     world: World = {}

@@ -1,0 +1,16 @@
+# For the root Dockerfile (single-image demo). api/ and web/ have their own.
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/*.db
+**/*.db.old
+**/dist
+**/.impeccable
+.git
+.claude
+api/tests
+docs
+examples
+HANDOFF.md
+*.md

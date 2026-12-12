@@ -18,9 +18,12 @@ export function fmtDate(iso: string | null | undefined): string {
   return parseUtc(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+export function fmtTime(iso: string): string {
+  return parseUtc(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
 export function fmtDateTime(iso: string): string {
-  const d = parseUtc(iso);
-  return `${fmtDate(iso)} · ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+  return `${fmtDate(iso)} · ${fmtTime(iso)}`;
 }
 
 export const ME = { name: "Sam Rivera", email: "sam@northpeak.test" };

@@ -124,6 +124,20 @@ export interface AuditEntry {
   after: Record<string, unknown> | null;
 }
 
+/** Present only on the hosted demo (DEMO_MODE=1). */
+export interface DemoInfo {
+  reset_minutes: number;
+  next_reset_at: string | null;
+  max_writes: number;
+}
+
+export interface SandboxState {
+  counts: Record<string, number>;
+  snapshots: SnapshotInfo[];
+  audit_entries: number;
+  demo: DemoInfo | null;
+}
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -172,6 +186,7 @@ export const api = {
 
   diff: (against = "baseline", ignore = "updated_at") =>
     request<DiffResponse>("GET", `/api/sandbox/diff${qs({ against, ignore })}`),
+  state: () => request<SandboxState>("GET", "/api/sandbox/state"),
   snapshots: () => request<SnapshotInfo[]>("GET", "/api/sandbox/snapshots"),
   saveSnapshot: (name: string) => request<SnapshotInfo>("POST", "/api/sandbox/snapshots", { name }),
   reset: (snapshot: string) => request<unknown>("POST", `/api/sandbox/reset${qs({ snapshot })}`),

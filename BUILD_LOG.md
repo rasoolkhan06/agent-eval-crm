@@ -100,3 +100,5 @@ What broke while building Agent Eval CRM, why, and how it was fixed. Newest last
 
 - `app/` had no `__init__.py`, so its relative imports would fail. Caught while reading the code before the first run.
 - `tsc` failed on `process` in `vite.config.ts` (no Node types). Vite compiles its own config, so the app typecheck now covers only `src/`.
+- The demo's "next reset" time read `0:58` in headless Chrome. It used the browser's locale, while every other time in the UI uses a fixed en-US format. Both now go through one `fmtTime`.
+- The single-image demo answered `/favicon.ico` with 404, because the MCP mount catches every unknown path. The page now carries an inline SVG icon, so the browser never asks.

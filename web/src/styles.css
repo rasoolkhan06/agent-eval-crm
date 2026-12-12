@@ -101,6 +101,19 @@ textarea { width: 100%; resize: vertical; }
 .brand em { font-style: normal; color: var(--signal); }
 .brand-mark { font-size: 20px; color: var(--signal); }
 
+.demo-tag {
+  margin-left: -14px;
+  padding: 3px 8px;
+  border: 1px dashed #5c5a52;
+  border-radius: var(--radius);
+  color: #a8a396;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.demo-tag:hover { color: var(--sheet); border-color: #a8a396; }
+
 .tabs { display: flex; gap: 2px; height: 100%; }
 .tab {
   display: flex;
@@ -345,6 +358,7 @@ td .addr { color: var(--muted); }
 .box { padding: 18px 20px; border-bottom: 1px solid var(--line); }
 .box h2 { margin-bottom: 6px; }
 .box p { margin: 0 0 8px; font-size: 13px; }
+.box .demo-note { margin: 12px 0 0; font-size: 12.5px; color: var(--ink-2); }
 .endpoint { display: block; padding: 8px 10px; background: var(--ink); color: var(--sheet); border-radius: var(--radius); user-select: all; }
 
 .snapshots { list-style: none; padding: 0; margin: 6px 0 12px; }

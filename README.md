@@ -87,6 +87,31 @@ cd web
 npm install && npm run dev
 ```
 
+### Hosted demo (Render)
+
+The root [`Dockerfile`](Dockerfile) builds one image with the UI, REST API and MCP endpoint on a single port, using SQLite inside the container. [`render.yaml`](render.yaml) deploys it as a free Render web service:
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/rasoolkhan06/agent-eval-crm)
+
+On the free plan the service sleeps after 15 minutes without traffic and takes about a minute to wake. Its disk is wiped on every restart, so each wake starts from a freshly seeded world.
+
+A hosted demo is one shared world with no login, so `DEMO_MODE=1` adds guardrails:
+
+| Setting | Default | Effect |
+|---|---|---|
+| `DEMO_RESET_MINUTES` | 60 | resets to the baseline on a timer and drops extra snapshots |
+| `DEMO_MAX_WRITES` | 1000 | writes allowed between resets. Past that, writes return 422 until someone resets |
+| `DEMO_MAX_SNAPSHOTS` | 20 | snapshots kept, baseline included. The baseline itself is read-only |
+| `DEMO_MAX_BODY_BYTES` | 65536 | larger request bodies get 413 |
+
+MCP accepts Render's public hostname automatically (`RENDER_EXTERNAL_HOSTNAME`). For a custom domain, add it to `MCP_ALLOWED_HOSTS`. Because visitors share the world, grade agents on a local copy.
+
+The same image runs locally, with everything on http://localhost:8000:
+
+```bash
+docker build -t agent-eval-crm . && docker run -p 8000:8000 -e DEMO_MODE=1 agent-eval-crm
+```
+
 ## Connect an agent
 
 Any MCP client that speaks streamable HTTP works. With Claude Code:
@@ -229,7 +254,7 @@ Missing records return 404, and invalid input returns 422 with a `detail` messag
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /api/sandbox/state` | row counts, snapshots, audit log size |
+| `GET /api/sandbox/state` | row counts, snapshots, audit log size, and the demo settings when `DEMO_MODE` is on |
 | `GET /api/sandbox/snapshots`, `POST /api/sandbox/snapshots {"name"}` | list snapshots, save the current world under a name |
 | `POST /api/sandbox/reset?snapshot=baseline` | restore a snapshot and clear the audit log |
 | `GET /api/sandbox/diff?against=baseline&ignore=updated_at` | added, removed and changed rows per table, with a summary. Pass `ignore=` to compare every field |
@@ -248,6 +273,7 @@ The suite covers:
 - the inbox actions
 - MCP tool schemas and errors
 - end to end, both example tasks: a careful run must pass every check, and a sloppy run must fail exactly the checks its mistakes break
+- demo mode: the write, snapshot and body-size limits (over REST and MCP), the timed reset, and the single image serving the UI next to the API and MCP
 
 ## Project layout
 
@@ -258,6 +284,7 @@ api/
     mcp_server.py    MCP tools over the service layer
     services.py      every read and write, with validation and audit
     snapshot.py      dump, restore, diff
+    demo.py          public-demo guardrails (DEMO_MODE)
     seed.py          deterministic world
     models.py        SQLAlchemy models
   tests/
@@ -267,6 +294,8 @@ examples/
   reference_agent.py scripted MCP agent, with --sloppy mode
   tasks/             example task definitions
 docker-compose.yml   postgres + api + web
+Dockerfile           single image for the hosted demo (UI + API + MCP, SQLite)
+render.yaml          Render blueprint for the hosted demo
 BUILD_LOG.md         what broke while building this, and how it was fixed
 ```
 

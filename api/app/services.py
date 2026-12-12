@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
+from . import demo
 from .clock import now
 from .models import (
     DEAL_STAGES,
@@ -40,6 +41,11 @@ def _get(db: Session, model, id: int):
 
 
 def _audit(db: Session, source: str, action: str, obj, before: dict | None) -> None:
+    limit = demo.write_limit()
+    if limit is not None and count_audit(db) >= limit:
+        # Callers commit after this, so raising here rolls the write back.
+        raise Invalid(f"demo limit: {limit} changes since the last reset. "
+                      "Reset the sandbox (Sandbox tab) to keep going.")
     db.add(
         AuditEntry(
             ts=now(),

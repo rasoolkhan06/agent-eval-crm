@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { api } from "./api";
 import { CurrencySelect } from "./currency";
 import { useLive } from "./live";
 import Inbox from "./views/Inbox";
@@ -22,11 +23,16 @@ function currentView(): ViewName {
 export default function App() {
   const [view, setView] = useState<ViewName>(currentView);
   const live = useLive();
+  const [isDemo, setIsDemo] = useState(false);
 
   useEffect(() => {
     const onHash = () => setView(currentView());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  useEffect(() => {
+    api.state().then((s) => setIsDemo(s.demo !== null), () => {});
   }, []);
 
   const { Component } = VIEWS[view];
@@ -42,6 +48,11 @@ export default function App() {
           <span className="brand-mark" aria-hidden>◩</span>
           <span>Agent Eval <em>CRM</em></span>
         </a>
+        {isDemo && (
+          <a href="#/sandbox" className="demo-tag mono" title="Shared by every visitor and reset on a timer. See the Sandbox tab.">
+            public demo
+          </a>
+        )}
         <nav className="tabs">
           {(Object.keys(VIEWS) as ViewName[]).map((name) => (
             <a key={name} href={`#/${name}`} className={name === view ? "tab active" : "tab"}>

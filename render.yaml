@@ -1,0 +1,15 @@
+# Render Blueprint for the public demo: one free web service built from the root
+# Dockerfile. The free plan's disk is wiped on restart and on sleep (after 15 min
+# idle), so every cold start begins from a freshly seeded world.
+services:
+  - type: web
+    name: agent-eval-crm
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEMO_MODE
+        value: "1"
+      - key: DEMO_RESET_MINUTES
+        value: "60"

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api, type TableDiff } from "../api";
-import { fmtDateTime, fmtValue } from "../format";
+import { fmtDateTime, fmtTime, fmtValue } from "../format";
 import { useLive, useLiveQuery } from "../live";
 
 // Fields worth showing for an added/removed row, per table.
@@ -25,6 +25,8 @@ export default function Sandbox() {
   const { data: diff } = useLiveQuery(() => api.diff(against, ignoreUpdated ? "updated_at" : ""), [against, ignoreUpdated]);
   const { data: snapshots } = useLiveQuery(() => api.snapshots(), [message]);
   const { data: audit } = useLiveQuery(() => api.audit(source || undefined), [source]);
+  const { data: state } = useLiveQuery(() => api.state(), [message]);
+  const demo = state?.demo;
 
   async function run(fn: () => Promise<unknown>, ok: string) {
     try {
@@ -68,6 +70,16 @@ export default function Sandbox() {
           <h2>Connect an agent</h2>
           <p className="muted">Streamable HTTP MCP endpoint. Sandbox controls are not exposed to the agent.</p>
           <code className="endpoint mono">{mcpUrl}</code>
+          {demo && (
+            <p className="demo-note">
+              <b>Public demo.</b> Every visitor shares this world. It resets to the baseline every{" "}
+              {demo.reset_minutes} min
+              {demo.next_reset_at && (
+                <> (next at {fmtTime(demo.next_reset_at)})</>
+              )}{" "}
+              and whenever the server sleeps. To grade an agent in private, run it locally.
+            </p>
+          )}
         </section>
 
         <section className="box">
