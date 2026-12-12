@@ -1,11 +1,25 @@
+// The API stores timestamps as naive UTC ("2026-12-12T11:20:12") and calendar dates
+// as plain dates ("2026-12-28"). Timestamps are shown in the viewer's local time;
+// calendar dates are shown as-is, never shifted by a time zone.
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const HAS_ZONE = /(Z|[+-]\d{2}:?\d{2})$/i;
+
+/** Parse a naive API timestamp as UTC. */
+export function parseUtc(iso: string): Date {
+  return new Date(HAS_ZONE.test(iso) ? iso : `${iso}Z`);
+}
+
 export function fmtDate(iso: string | null | undefined): string {
   if (!iso) return "—";
-  const d = new Date(iso);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  if (DATE_ONLY.test(iso)) {
+    return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  }
+  return parseUtc(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 export function fmtDateTime(iso: string): string {
-  const d = new Date(iso);
+  const d = parseUtc(iso);
   return `${fmtDate(iso)} · ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
 }
 
