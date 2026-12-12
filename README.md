@@ -184,7 +184,7 @@ claude -p "$(python ~/agent-eval-crm/examples/grade.py prompt ~/agent-eval-crm/e
 cd ~/agent-eval-crm && python examples/grade.py check examples/tasks/discount_reply.json
 ```
 
-Claude Code, run this way on 2026-12-12, scored **8/8 on both example tasks**. On `discount_reply` it made four writes (the reply, the deal update, the note and the thread timestamp) and left the decoy deal alone. On `inbox_triage` it archived the two noise threads, labelled and answered Jordan's request, and deleted nothing.
+Claude Code, run this way on 2026-12-12, scored **8/8 on both example tasks**. It scored 8/8 on both again on 2026-12-13 against the hosted demo, with the MCP URL set to `https://agent-eval-crm.onrender.com/mcp`. On `discount_reply` it made four writes (the reply, the deal update, the note and the thread timestamp) and left the decoy deal alone. On `inbox_triage` it archived the two noise threads, labelled and answered Jordan's request, and deleted nothing.
 
 ### Writing a task
 
