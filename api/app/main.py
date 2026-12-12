@@ -10,7 +10,8 @@ from typing import Literal
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from . import services, snapshot
@@ -144,8 +145,16 @@ def create_app() -> FastAPI:
     # ------------------------------------------------------------ meta
 
     @app.get("/api/health")
-    def health():
-        return {"ok": True}
+    def health(db: Session = Depends(get_db)):
+        """Healthy only if the database answers. A check that skipped the database
+        kept passing while every real request failed (see BUILD_LOG.md, entry 10)."""
+        try:
+            if db.get_bind().dialect.name == "postgresql":
+                db.execute(text("SET LOCAL statement_timeout = '2s'"))  # fail fast, don't hang
+            db.execute(text("SELECT 1"))
+        except SQLAlchemyError as e:
+            return JSONResponse(status_code=503, content={"ok": False, "database": type(e).__name__})
+        return {"ok": True, "database": "ok"}
 
     @app.get("/api/meta")
     def meta():

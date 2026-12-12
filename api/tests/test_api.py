@@ -1,5 +1,12 @@
+from types import SimpleNamespace
+
+from sqlalchemy.exc import OperationalError
+
+from app.db import get_db
+
+
 def test_health_and_state(client):
-    assert client.get("/api/health").json() == {"ok": True}
+    assert client.get("/api/health").json() == {"ok": True, "database": "ok"}
     state = client.get("/api/sandbox/state").json()
     assert state["counts"]["deals"] == 24
     assert [s["name"] for s in state["snapshots"]] == ["baseline"]
@@ -91,3 +98,20 @@ def test_audit_records_source(client):
     client.post("/api/notes", json={"body": "hello", "deal_id": 1})
     audit = client.get("/api/sandbox/audit").json()
     assert [(a["source"], a["action"]) for a in audit] == [("rest", "add_note")]
+
+
+def test_health_fails_when_the_database_does(client):
+    class DeadSession:
+        def get_bind(self):
+            return SimpleNamespace(dialect=SimpleNamespace(name="postgresql"))
+
+        def execute(self, *_):
+            raise OperationalError("SELECT 1", {}, Exception("connection refused"))
+
+    client.app.dependency_overrides[get_db] = lambda: DeadSession()
+    try:
+        r = client.get("/api/health")
+    finally:
+        client.app.dependency_overrides.clear()
+    assert r.status_code == 503
+    assert r.json() == {"ok": False, "database": "OperationalError"}
