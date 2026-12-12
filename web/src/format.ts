@@ -13,9 +13,12 @@ export function fmtDateTime(iso: string): string {
   return `${fmtDate(iso)} · ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
 }
 
+export const ME = { name: "Sam Rivera", email: "sam@northpeak.test" };
+
 /** "lena.ortiz@acme.test" -> "Lena Ortiz" */
 export function nameFromEmail(addr: string | null | undefined): string {
   if (!addr) return "Unknown";
+  if (addr.toLowerCase() === ME.email) return ME.name;
   const local = addr.split("@")[0];
   return local
     .split(/[._-]/)
