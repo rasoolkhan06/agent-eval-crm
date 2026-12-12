@@ -4,6 +4,8 @@ A small CRM and email inbox for AI agents to work in, with **snapshot, reset and
 
 **Agent environment / RL sandbox: FastAPI + Postgres + MCP**
 
+**Live demo: [agent-eval-crm.onrender.com](https://agent-eval-crm.onrender.com)**. It runs on Render's free plan, so the first visit after 15 idle minutes takes about a minute to wake. Every visitor shares one world, which resets to the baseline every hour.
+
 ![Sandbox view after an agent finished two tasks over MCP: a row-level diff against the baseline, and an audit log of every write tagged by source](docs/screenshots/sandbox.png)
 
 Testing agents against real SaaS is slow, flaky and unsafe, and it gives you no ground truth. Agent Eval CRM is a self-contained business app with a deterministic world. Agents act through MCP. People watch and poke through a web UI. A grader resets the world, lets the agent run, then asks the sandbox for a row-level diff of everything that changed.
@@ -119,6 +121,8 @@ Any MCP client that speaks streamable HTTP works. With Claude Code:
 ```bash
 claude mcp add --transport http agent-eval http://localhost:8000/mcp
 ```
+
+To try the hosted demo instead, use `https://agent-eval-crm.onrender.com/mcp`.
 
 From Python, with the official SDK:
 

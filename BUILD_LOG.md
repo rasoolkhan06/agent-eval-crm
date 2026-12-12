@@ -96,7 +96,15 @@ What broke while building Agent Eval CRM, why, and how it was fixed. Newest last
 - `/api/health` now runs `SELECT 1`, with a 2-second statement timeout on Postgres. It returns 503 when the database fails, and Docker marks the API unhealthy.
 - All three services got `restart: unless-stopped`. Testing the health check turned up a second gap: an API started while the database was down exited at startup and stayed down. Now it retries and recovers once the database is back. Verified by stopping and starting the database container.
 
-## 11. Small ones
+## 11. The first live grading run never reset the world
+
+**Symptom.** Against the hosted demo, every `grade.py` call failed with `CERTIFICATE_VERIFY_FAILED`, yet the reference agents ran and changed data. The last run crashed with `StopIteration`: the newsletter thread it wanted was already archived.
+
+**Cause.** The grader uses only the standard library, and the python.org build of Python on macOS ships without CA certificates, so `urllib` could not verify any HTTPS site. The MCP client uses httpx, which carries its own CA bundle (certifi), so the agents connected fine. Each failed reset left the previous run's changes in place, and the runs piled up on one dirty world.
+
+**Fix.** Ran again with `SSL_CERT_FILE=$(python -m certifi)`: 8/8 on both tasks, and the sloppy runs failed 3 and 4 checks, the same as locally. `grade.py` now explains the fix when it sees this error. Lesson: when a reset fails, don't let the agent run.
+
+## 12. Small ones
 
 - `app/` had no `__init__.py`, so its relative imports would fail. Caught while reading the code before the first run.
 - `tsc` failed on `process` in `vite.config.ts` (no Node types). Vite compiles its own config, so the app typecheck now covers only `src/`.

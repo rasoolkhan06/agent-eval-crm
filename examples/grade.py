@@ -130,7 +130,13 @@ def _call(api: str, method: str, path: str, params: dict | None = None) -> Any:
     except urllib.error.HTTPError as e:
         sys.exit(f"{method} {url} failed: {e.code} {e.read().decode()[:200]}")
     except urllib.error.URLError as e:
-        sys.exit(f"cannot reach the sandbox at {api}: {e.reason}")
+        hint = ""
+        if "CERTIFICATE_VERIFY_FAILED" in str(e.reason):
+            # python.org builds on macOS ship without CA certificates.
+            hint = ("\nPython has no CA certificates. On macOS run 'Install Certificates.command' "
+                    "from your Python folder, or set SSL_CERT_FILE to a CA bundle "
+                    "(e.g. SSL_CERT_FILE=$(python -m certifi)).")
+        sys.exit(f"cannot reach the sandbox at {api}: {e.reason}{hint}")
 
 
 def load_task(path: str) -> dict:
