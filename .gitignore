@@ -18,3 +18,4 @@ HANDOFF.md
 # Local agent tooling (skills, hooks, agents)
 .claude/
 skills-lock.json
+.impeccable/
