@@ -223,7 +223,7 @@ Full interactive docs are at `/docs`.
 | `POST /api/emails`, `POST /api/threads/{id}/reply` | send a new email, reply in a thread |
 | `POST /api/threads/{id}/read`, `/move`, `/labels` | mark read, move between folders, add or remove labels |
 
-Missing records return 404, and invalid input returns 422 with a `detail` message.
+Missing records return 404, and invalid input returns 422 with a `detail` message. `GET /api/health` runs a database query and returns 503 if the database is down.
 
 ### Sandbox endpoints
 

@@ -90,7 +90,11 @@ What broke while building Agent Gym CRM, why, and how it was fixed. Newest last.
 
 **Fix:** freed disk space and restarted Docker Desktop. Its backend ignored a normal quit and had to be killed. Postgres recovered cleanly from its write-ahead log. Nothing was lost: the failed reset runs in one transaction and was rolled back.
 
-**Lesson:** when every database call fails but the health check passes, check the host before the code. A health check that also queried the database would have shown this sooner.
+**Lesson:** when every database call fails but the health check passes, check the host before the code.
+
+**Follow-up fixes:**
+- `/api/health` now runs `SELECT 1`, with a 2-second statement timeout on Postgres. It returns 503 when the database fails, and Docker marks the API unhealthy.
+- All three services got `restart: unless-stopped`. Testing the health check turned up a second gap: an API started while the database was down exited at startup and stayed down. Now it retries and recovers once the database is back. Verified by stopping and starting the database container.
 
 ## 11. Small ones
 
